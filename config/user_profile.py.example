@@ -1,0 +1,36 @@
+"""
+用戶個人資料配置
+"""
+
+# 地區代碼對應（已 100% 驗證正確）
+REGION_CODES = {
+    '6001008000': '台中市',
+    '6001006000': '新竹縣',
+    '6001016000': '高雄市',
+    '6001014000': '台南市',
+    '6001011000': '南投縣',
+    '6001005000': '桃園市',
+    '6001013000': '嘉義縣',
+}
+
+# 關鍵字
+KEYWORDS = ['PHP', 'Laravel', 'Golang', 'Backend']
+
+# 最低薪資
+MIN_SALARY = 40000
+
+# 排除公司
+EXCLUDE_COMPANIES = ['1a2x6bkvgc', '1a2x6bl6l6', '7soj14w']
+
+# 每個地區的目標職缺數量
+TARGET_JOBS_PER_REGION = 15
+MAX_JOBS_PER_REGION = 20
+
+# 用戶背景
+USER_PROFILE = {
+    'years_of_experience': 3.5,
+    'primary_skills': ['PHP', 'Laravel', 'MySQL', 'Git'],
+    'secondary_skills': ['Golang', 'Docker', 'AWS', 'GCP', 'Redis'],
+    'preferred_positions': ['後端工程師', 'PHP 工程師', 'Backend Engineer'],
+    'min_salary': 40000,
+}

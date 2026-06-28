@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# 環境變數和個人配置
+.env
+firebase-credentials.json
+config/user_profile.py
+
+# 日誌
+*.log
+logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 測試檔案
+test_*.py
+inspect_*.py
+quick_test.py
+monitor.py
+
+# 臨時檔案
+*.tmp
+*.bak
+*_backup.py
+*_old.py
+*_broken.py
+*_clean.py
+
+# 輸出
+output/
+*.output
+
+# OS
+.DS_Store
+Thumbs.db
+
+.claude/
+CLAUDE.md
