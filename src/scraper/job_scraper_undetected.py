@@ -24,10 +24,36 @@ class Job104ScraperUndetected:
     def __enter__(self):
         """上下文管理器入口"""
         options = uc.ChromeOptions()
-        # options.add_argument('--headless')  # headless 模式有問題，暫時使用有頭模式
-        options.add_argument('--disable-blink-features=AutomationControlled')
 
-        self.driver = uc.Chrome(options=options)
+        # 檢測是否在無頭環境（如 Modal、Docker）
+        if os.getenv('DISPLAY') is None:
+            options.add_argument('--headless=new')
+            options.add_argument('--no-sandbox')
+            options.add_argument('--disable-dev-shm-usage')
+            options.add_argument('--disable-gpu')
+
+        options.add_argument('--disable-blink-features=AutomationControlled')
+        options.add_argument('--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36')
+
+        try:
+            # 在 Modal/Docker 環境中，強制使用系統的 chromium 和 chromedriver
+            if os.path.exists('/usr/bin/chromium'):
+                logger.info("檢測到系統 Chromium，使用系統版本")
+                self.driver = uc.Chrome(
+                    options=options,
+                    driver_executable_path='/usr/bin/chromedriver',
+                    browser_executable_path='/usr/bin/chromium',
+                    use_subprocess=True,
+                    version_main=149  # 明確指定版本 149
+                )
+            else:
+                # 本地環境，讓它自動下載
+                logger.info("使用 undetected-chromedriver 自動下載")
+                self.driver = uc.Chrome(options=options, use_subprocess=True)
+        except Exception as e:
+            logger.error(f"Chrome 啟動失敗: {str(e)}")
+            raise
+
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):

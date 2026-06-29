@@ -18,20 +18,39 @@ class FirebaseClient:
         Args:
             credentials_path: Firebase 憑證檔案路徑
         """
+        self.db = None
+        self.enabled = False
+
         try:
             cred = credentials.Certificate(credentials_path)
-            initialize_app(cred)
 
-            # 從環境變數讀取資料庫 ID，沒設定則用 default
+            # 检查是否已经初始化
+            try:
+                import firebase_admin
+                firebase_admin.get_app()
+            except ValueError:
+                # 还没初始化，进行初始化
+                initialize_app(cred)
+
+            # 尝试使用 database_id 参数（旧版本）
             database_id = os.getenv('FIREBASE_DATABASE_ID', 'default')
+            try:
+                self.db = firestore.client(database_id=database_id)
+                logger.info(f"✓ Firebase 初始化成功（資料庫：{database_id}）")
+            except TypeError:
+                # 不支持 database_id 参数，使用默认方式
+                self.db = firestore.client()
+                logger.info("✓ Firebase 初始化成功")
 
-            # 使用指定的資料庫 ID
-            self.db = firestore.client(database_id=database_id)
+            # 測試連接
+            test_ref = self.db.collection('_test').document('_connection')
+            test_ref.get()
 
-            logger.info(f"✓ Firebase 初始化成功（資料庫：{database_id}）")
+            self.enabled = True
         except Exception as e:
-            logger.error(f"Firebase 初始化失敗: {str(e)}")
-            raise
+            logger.warning(f"Firebase 初始化失敗: {str(e)}")
+            logger.warning("系統將在沒有 Firebase 的情況下運行（無去重功能）")
+            self.enabled = False
 
     def get_seen_job_ids(self) -> Set[str]:
         """
@@ -40,6 +59,9 @@ class FirebaseClient:
         Returns:
             職缺 ID 集合
         """
+        if not self.enabled:
+            return set()
+
         try:
             doc_ref = self.db.collection('job_history').document('seen_jobs')
             doc = doc_ref.get()
@@ -67,6 +89,9 @@ class FirebaseClient:
         Returns:
             是否成功
         """
+        if not self.enabled:
+            return False
+
         if not job_ids:
             return True
 
@@ -113,6 +138,9 @@ class FirebaseClient:
         Returns:
             是否成功
         """
+        if not self.enabled:
+            return False
+
         try:
             # 統計資訊
             total_jobs = sum(len(jobs) for jobs in jobs_by_region.values())
@@ -150,6 +178,9 @@ class FirebaseClient:
         Returns:
             是否成功
         """
+        if not self.enabled:
+            return False
+
         if not jobs:
             return True
 
@@ -195,6 +226,9 @@ class FirebaseClient:
         Returns:
             是否成功
         """
+        if not self.enabled:
+            return False
+
         try:
             error_data = {
                 'error_type': error_type,
@@ -221,6 +255,9 @@ class FirebaseClient:
         Returns:
             統計資訊字典
         """
+        if not self.enabled:
+            return {}
+
         try:
             # 查詢最近 N 天的日誌
             logs_ref = self.db.collection('daily_logs').order_by(

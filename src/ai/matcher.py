@@ -86,7 +86,7 @@ class JobMatcher:
 class JobSummarizer:
     """AI 職缺總結"""
 
-    def __init__(self, api_key: str, base_url: str = None, model: str = "anthropic/claude-opus-4"):
+    def __init__(self, api_key: str, base_url: str = None, model: str = "claude-sonnet-4-6"):
         self.client = OpenAI(api_key=api_key, base_url=base_url)
         self.model = model
 
