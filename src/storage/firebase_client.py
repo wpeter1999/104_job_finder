@@ -6,23 +6,25 @@ from typing import List, Dict, Set, Optional
 from datetime import datetime, timezone
 from firebase_admin import credentials, firestore, initialize_app
 from src.utils.logger import logger
+from config import settings
 
 
 class FirebaseClient:
     """Firebase Firestore 客戶端"""
 
-    def __init__(self, credentials_path: str):
+    def __init__(self, credentials_path: str = None):
         """
         初始化 Firebase
 
         Args:
-            credentials_path: Firebase 憑證檔案路徑
+            credentials_path: Firebase 憑證檔案路徑（可選，預設從 settings 讀取）
         """
         self.db = None
         self.enabled = False
 
         try:
-            cred = credentials.Certificate(credentials_path)
+            cred_path = credentials_path or settings.FIREBASE_CREDENTIALS_PATH
+            cred = credentials.Certificate(cred_path)
 
             # 检查是否已经初始化
             try:
@@ -32,8 +34,8 @@ class FirebaseClient:
                 # 还没初始化，进行初始化
                 initialize_app(cred)
 
-            # 尝试使用 database_id 参数（旧版本）
-            database_id = os.getenv('FIREBASE_DATABASE_ID', 'default')
+            # 尝试使用 database_id 参数
+            database_id = settings.FIREBASE_DATABASE_ID
             try:
                 self.db = firestore.client(database_id=database_id)
                 logger.info(f"✓ Firebase 初始化成功（資料庫：{database_id}）")

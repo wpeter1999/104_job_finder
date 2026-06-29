@@ -14,7 +14,7 @@ from src.ai.matcher import JobMatcher, JobSummarizer
 from src.storage.firebase_client import FirebaseClient
 from src.notification.telegram_bot import TelegramBot
 from src.utils.logger import logger
-from config.user_profile import REGION_CODES, EXCLUDE_COMPANIES
+from config import settings
 
 
 class JobFinderApp:
@@ -25,27 +25,27 @@ class JobFinderApp:
         load_dotenv()
 
         # 載入配置
-        self.base_url = os.getenv('JOB_SEARCH_URL')
-        self.target_count = int(os.getenv('TARGET_JOBS_PER_REGION', 15))
-        self.max_count = int(os.getenv('MAX_JOBS_PER_REGION', 30))
-        self.retry_attempts = int(os.getenv('RETRY_ATTEMPTS', 3))
+        self.base_url = settings.JOB_SEARCH_URL
+        self.target_count = settings.TARGET_JOBS_PER_REGION
+        self.max_count = settings.MAX_JOBS_PER_REGION
+        self.retry_attempts = settings.MAX_RETRY_ATTEMPTS
+        self.region_codes = settings.REGION_CODES
+        self.exclude_companies = settings.EXCLUDE_COMPANIES
 
         # 初始化模組
         self.matcher = JobMatcher()
 
         # Telegram Bot
-        telegram_token = os.getenv('TELEGRAM_BOT_TOKEN')
-        telegram_chat_id = os.getenv('TELEGRAM_CHAT_ID')
-        self.telegram = TelegramBot(telegram_token, telegram_chat_id) if telegram_token else None
+        self.telegram = TelegramBot(
+            settings.TELEGRAM_BOT_TOKEN,
+            settings.TELEGRAM_CHAT_ID
+        ) if settings.TELEGRAM_BOT_TOKEN else None
 
         # AI 總結器
-        openrouter_key = os.getenv('OPENROUTER_API_KEY')
-        openrouter_base_url = os.getenv('OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1')
-        self.summarizer = JobSummarizer(openrouter_key, openrouter_base_url) if openrouter_key else None
+        self.summarizer = JobSummarizer() if settings.OPENROUTER_API_KEY else None
 
         # Firebase
-        firebase_creds = os.getenv('FIREBASE_CREDENTIALS_PATH')
-        self.firebase = FirebaseClient(firebase_creds) if firebase_creds else None
+        self.firebase = FirebaseClient() if settings.FIREBASE_CREDENTIALS_PATH else None
 
         logger.info("✓ 應用程式初始化完成")
 
@@ -149,7 +149,7 @@ class JobFinderApp:
 
         jobs_by_region = {}
 
-        for region_code, region_name in REGION_CODES.items():
+        for region_code, region_name in self.region_codes.items():
             logger.info(f"\n正在爬取 {region_name} ({region_code})...")
 
             # 為每個地區構建獨立的搜尋 URL
@@ -198,9 +198,9 @@ class JobFinderApp:
             'searchJobs': '1',
             'scneg': '1',
             'sctp': 'M',
-            'scmin': '40000',
+            'scmin': str(settings.MIN_SALARY),
             'scstrict': '1',
-            'excludeCompanyByCustno': ','.join(EXCLUDE_COMPANIES),
+            'excludeCompanyByCustno': ','.join(self.exclude_companies),
         }
 
         # 構建 URL

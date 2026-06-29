@@ -5,6 +5,7 @@ from typing import List, Dict, Any
 from datetime import datetime
 from openai import OpenAI
 from src.utils.logger import logger
+from config import settings
 
 
 class JobMatcher:
@@ -19,34 +20,34 @@ class JobMatcher:
         company = job.get('company', '').lower()
         salary = job.get('salary', '').lower()
 
-        # 後端職位 (+20)
+        # 後端職位
         if any(word in title for word in ['後端', 'backend', 'back-end', 'server', '伺服器']):
-            score += 20
+            score += settings.SCORE_BACKEND_POSITION
             reasons.append('後端職位')
 
-        # PHP (+25) - 核心技能，權重最高
+        # PHP - 核心技能，權重最高
         if 'php' in title:
-            score += 25
+            score += settings.SCORE_PHP_SKILL
             reasons.append('PHP 核心技能')
 
-        # Laravel (+15) - 重要框架
+        # Laravel - 重要框架
         if 'laravel' in title:
-            score += 15
+            score += settings.SCORE_LARAVEL_SKILL
             reasons.append('Laravel 框架')
 
-        # Golang (+10)
+        # Golang
         if any(word in title for word in ['golang', 'go ', ' go', 'go語言', 'go开发']):
-            score += 10
+            score += settings.SCORE_GOLANG_SKILL
             reasons.append('Golang 經驗')
 
-        # 資深/Senior (+10)
+        # 資深/Senior
         if any(word in title for word in ['資深', 'senior', 'sr.', 'sr ']):
-            score += 10
+            score += settings.SCORE_SENIOR_POSITION
             reasons.append('資深職位')
 
-        # 遠端 (+5)
+        # 遠端
         if any(word in title for word in ['遠端', 'remote', '在家']):
-            score += 5
+            score += settings.SCORE_REMOTE_WORK
             reasons.append('遠端工作')
 
         # 其他相關技能 (每個 +3)
@@ -64,15 +65,19 @@ class JobMatcher:
             if salary_numbers:
                 # 取最高薪資
                 max_salary = max([int(num[0] + num[1]) for num in salary_numbers])
-                if max_salary >= 60000:
-                    score += 15
+                if max_salary >= 70000:
+                    score += settings.SCORE_SALARY_70K
                     reasons.append('高薪資')
+                elif max_salary >= 60000:
+                    score += settings.SCORE_SALARY_60K
+                    reasons.append('優良薪資')
                 elif max_salary >= 50000:
-                    score += 10
+                    score += settings.SCORE_SALARY_50K
                     reasons.append('良好薪資')
-                elif max_salary >= 40000:
-                    score += 5
-                    reasons.append('符合最低薪資')
+
+        # 公司規模
+        if any(word in company for word in ['股份有限公司', '集團', 'group']):
+            score += settings.SCORE_LARGE_COMPANY
 
         reason_text = '、'.join(reasons) if reasons else '基本符合'
 
@@ -86,9 +91,12 @@ class JobMatcher:
 class JobSummarizer:
     """AI 職缺總結"""
 
-    def __init__(self, api_key: str, base_url: str = None, model: str = "claude-sonnet-4-6"):
-        self.client = OpenAI(api_key=api_key, base_url=base_url)
-        self.model = model
+    def __init__(self, api_key: str = None, base_url: str = None, model: str = None):
+        self.client = OpenAI(
+            api_key=api_key or settings.OPENROUTER_API_KEY,
+            base_url=base_url or settings.OPENROUTER_BASE_URL
+        )
+        self.model = model or settings.AI_MODEL
 
     async def summarize_jobs_by_region(self, jobs: List[Dict], region_name: str) -> str:
         """總結地區職缺"""

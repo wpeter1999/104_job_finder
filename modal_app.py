@@ -1,8 +1,15 @@
 """
-Modal 部署腳本 - 每天早上 8:00 (UTC+8) 自動執行
+Modal 部署腳本 - 使用配置文件設定排程時間
 """
 
 import modal
+import os
+
+# 從環境變數讀取配置（或使用預設值）
+SCHEDULE_CRON = os.getenv('SCHEDULE_CRON', '0 0 * * *')  # 預設：每天 UTC 0:00 = 台北 8:00
+MODAL_TIMEOUT = int(os.getenv('MODAL_TIMEOUT', '1800'))  # 30 分鐘
+MODAL_CPU = int(os.getenv('MODAL_CPU', '2'))
+MODAL_MEMORY = int(os.getenv('MODAL_MEMORY', '2048'))
 
 app = modal.App("104-job-finder")
 
@@ -23,14 +30,14 @@ image = (
     .add_local_dir("config", remote_path="/root/config")  # 添加 config/ 目錄
 )
 
-# 定義定時任務：每天 UTC 0:00 = 台灣時間 8:00
+# 定義定時任務（從配置讀取 Cron 表達式）
 @app.function(
     image=image,
     secrets=secrets,
-    schedule=modal.Cron("0 0 * * *"),  # 每天 UTC 0:00（台灣 8:00）
-    timeout=1800,  # 30 分鐘超時
-    cpu=2,  # 2 核心 CPU
-    memory=2048,  # 2GB 記憶體
+    schedule=modal.Cron(SCHEDULE_CRON),
+    timeout=MODAL_TIMEOUT,
+    cpu=MODAL_CPU,
+    memory=MODAL_MEMORY,
 )
 def scheduled_job_finder():
     """每天早上 8 點執行職缺爬取並推送到 Telegram"""
